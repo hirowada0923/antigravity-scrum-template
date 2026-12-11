@@ -41,8 +41,9 @@ python3 scripts/token_burndown.py --manual
 
 ## Step 3: Antigravity を開いて初期セットアップ（対話で完了）
 
-クローンしたフォルダを Antigravity で開き、チャット欄に次のように入力するだけです：
+クローンしたフォルダを Antigravity で開き、チャット欄から初期セットアップを行います。**ゼロから対話で決める方法**と、**他 AI との議論メモや構想 Markdown を持ち込む方法**のどちらでも始められます。
 
+### パターン A: ゼロから対話で始める場合
 > **「初期セットアップして」**
 
 同梱スキル [`.agents/skills/scrum-init/SKILL.md`](../.agents/skills/scrum-init/SKILL.md) が起動し、エージェントから 5〜6 問の質問が届きます：
@@ -54,7 +55,14 @@ python3 scripts/token_burndown.py --manual
 5. 絶対に壊せない安全ガードレール（例: 本番 DB 保護、API 互換維持）
 6. 定例リリースやレビューの希望タイミング
 
-回答すると、エージェントが [AGENTS.md](../AGENTS.md)・[docs/WORKING_AGREEMENT.md](./WORKING_AGREEMENT.md)・[docs/INCEPTION_DECK.md](./INCEPTION_DECK.md)・[docs/SPRINT_BACKLOG.md](./SPRINT_BACKLOG.md) をプロジェクト固有の内容へ書き換えてくれます。
+### パターン B: 既存の構想メモ・他 AI との議論 Markdown がある場合（おすすめ）
+他 AI との壁打ちログや企画メモの Markdown ファイルがある場合は、そのファイルをリポジトリに置くかチャット欄で `@` メンション／添付して次のように伝えます（本文をそのまま貼り付けても構いません）：
+
+> **「`@idea.md` をもとに初期セットアップして」**
+
+エージェントが資料から読み取れる項目を先に整理してドラフト提示し、**資料に書かれていない不足項目だけ**（例: `やらないこと` や `テストコマンド`・`安全ガードレール`）を差分質問します。すべてをゼロから入力し直す必要はありません。
+
+どちらのパターンでも、回答するとエージェントが [AGENTS.md](../AGENTS.md)・[docs/WORKING_AGREEMENT.md](./WORKING_AGREEMENT.md)・[docs/INCEPTION_DECK.md](./INCEPTION_DECK.md)・[docs/SPRINT_BACKLOG.md](./SPRINT_BACKLOG.md) をプロジェクト固有の内容へ書き換えてくれます。
 
 ---
 
@@ -64,7 +72,7 @@ python3 scripts/token_burndown.py --manual
 
 | シーン | 会話の始め方（入力例） | 裏で起きること・使われるスキル |
 |---|---|---|
-| **初回導入時** | `初期セットアップして` | `scrum-init` が対話インタビューを行い、3 文書と最初のスプリントを作成します。 |
+| **初回導入時** | `初期セットアップして` / `@idea.md をもとに初期セットアップして` | `scrum-init` が添付資料の読み取りと不足分の差分インタビューを行い、3 文書と最初のスプリントを作成します。 |
 | **普段の朝・作業開始時** | `おはよう` / `今日は何ができそう？` | 親が `WORKING_AGREEMENT`・`INCEPTION_DECK`・`SPRINT_BACKLOG`・Open Issues・`agy usage` を同期し、**①残枠＆ペース ②現在地 ③推奨 Issue Top 3** を提示します。 |
 | **Issue に着手する時** | `#12 に着手して` / `認証機能を作りたい` | `scrum-issue-delivery` が DoD と TP を合意したうえで子エージェントへ実装・テスト・PR 作成を委譲します。 |
 | **まず調査・比較だけしたい時** | `〇〇の原因を調べて。まだ実装はしないで` | 親が軽量ティア調査や読み取り専用サブエージェントで原因を切り分け、方針案だけを返します。 |
