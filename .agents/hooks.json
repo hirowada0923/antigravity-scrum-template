@@ -1,0 +1,18 @@
+{
+  "token-burndown": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ../scripts/token_burndown.py --hook session_start",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ../scripts/token_burndown.py --hook stop --async",
+        "timeout": 5
+      }
+    ]
+  }
+}
