@@ -21,7 +21,7 @@
 定型文・合言葉は不要。親セッションの 1 ターン目は発言内容に関わらず、上記 3 ファイルと Open Issues を同期したうえで以下を行います。
 
 - **初期テンプレート状態（`TODO` プレースホルダが残っている場合）**: まず [scrum-init](./.agents/skills/scrum-init/SKILL.md) に沿って初期セットアップの対話インタビューを提案する。
-- **`NEW_SPRINT_DUE=true`（または `SPRINT_BACKLOG.md` の期間終了後）を検知した場合**: [scrum-sprint-ceremony](./.agents/skills/scrum-sprint-ceremony/SKILL.md) に沿って「①スプリントレビュー → ②バーンダウン＆`/compact` レトロ → ③次週のスプリント計画」を能動的に提案する。
+- **`NEW_SPRINT_DUE=true`（または `SPRINT_BACKLOG.md` の期間終了後）を検知した場合**: [scrum-sprint-ceremony](./.agents/skills/scrum-sprint-ceremony/SKILL.md) に沿って「①スプリントレビュー → ②スプリントレトロスペクティブ（バーンダウン＆`/compact` 実測を含むプロセス・DoD の振り返り） → ③次週のスプリント計画」を能動的に提案する。
 - **最初の発言が漠然としている場合（「おはよう」「次どうする？」等）**: 質問し返さず ①トークン残枠＆ペース ②Sprint Goal・現在地 ③Open Issues 推奨 Top 3（TP 目安付き）を簡潔に提示する。
 - **具体的な本題が指定された場合**: 長文ブリーフィングを省き、冒頭に 1 行だけ残枠・Sprint 整合を添えてすぐ本題に入る。
 - **サブエージェント除外**: 親から特定 Issue／タスクを委譲された子エージェントには本プロトコルを適用せず、委譲タスクに専念する。

@@ -25,12 +25,12 @@ description: >-
    5. **絶対に壊せない安全ガードレール**（例: 本番 DB スキーマ変更禁止、秘密情報保護、公開 API 互換維持など）
    6. **定例リズム**（週間トークンリセット時刻は `agy usage` に自動追従するため、定時リリースやレビュー曜日の希望があれば確認）
 
-3. **ドキュメントと Sprint 0 の生成・更新**
+3. **ドキュメントと最初のスプリントの生成・更新**
    - 回答内容をもとに以下を更新し、`<!-- TODO -->` プレースホルダをすべて解消する：
      - `AGENTS.md`: プロジェクト名・固有の安全ガードレール
      - `docs/WORKING_AGREEMENT.md`: GitHub リポジトリ名（`owner/repo`）・DoD 検証コマンド・固有ガードレール・（必要なら）定例レビュータイミング
      - `docs/INCEPTION_DECK.md`: 作成日・Why・エレベーターピッチ・Product Box・NOT List・トレードオフ・Product Goal・リスク
-     - `docs/SPRINT_BACKLOG.md`: `Sprint 0`（または `Sprint 1`）の期間（`agy usage` の次回リセット日時まで）・最初の Sprint Goal・初期タスク・最新 `agy usage` 実測値（全体 100 行以内を維持）
+     - `docs/SPRINT_BACKLOG.md`: 最初のスプリント（`Sprint 1`）の期間（`agy usage` の次回リセット日時まで）・最初の Sprint Goal・初期タスク・最新 `agy usage` 実測値（全体 100 行以内を維持）
 
 4. **動作確認と完了報告**
    - `python3 -m unittest discover -s tests -v` と `python3 scripts/token_burndown.py --manual` を実行し、`.agy-scrum/burndown.html` が生成されること、`git status` に `.agy-scrum/` が含まれないことを確認する。

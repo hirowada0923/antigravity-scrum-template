@@ -375,7 +375,7 @@ class HookAndCliTests(unittest.TestCase):
             docs_dir.mkdir(parents=True)
             (docs_dir / "SPRINT_BACKLOG.md").write_text(
                 "# スプリントバックログ\n\n"
-                "## 1. 現在のスプリント: Sprint 0（基盤整備）\n\n"
+                "## 1. 現在のスプリント: Sprint 1（最初のスプリント）\n\n"
                 "- **期間**: `2026-12-06 〜 2026-12-13 06:57 JST`\n"
                 "- **Sprint Goal**: スクラム運用を確立する。\n\n"
                 "### Done\n"
@@ -386,7 +386,7 @@ class HookAndCliTests(unittest.TestCase):
                 encoding="utf-8",
             )
             summary = tb.parse_sprint_backlog_summary(root)
-            self.assertEqual(summary["sprint_title"], "Sprint 0（基盤整備）")
+            self.assertEqual(summary["sprint_title"], "Sprint 1（最初のスプリント）")
             self.assertEqual(summary["period"], "2026-12-06 〜 2026-12-13 06:57 JST")
             self.assertEqual(summary["sprint_end_date"], "2026-12-13")
             self.assertEqual(summary["sprint_end_time"], "06:57")
@@ -433,7 +433,7 @@ class HookAndCliTests(unittest.TestCase):
             docs_dir = root / "docs"
             docs_dir.mkdir(parents=True)
             (docs_dir / "SPRINT_BACKLOG.md").write_text(
-                "## 1. 現在のスプリント: Sprint 0（基盤整備）\n"
+                "## 1. 現在のスプリント: Sprint 1（最初のスプリント）\n"
                 "- **期間**: `2026-12-06 〜 2026-12-13 06:57 JST`\n"
                 "- **Sprint Goal**: 安定した週次スクラムを回す。\n"
                 "### Doing\n"
