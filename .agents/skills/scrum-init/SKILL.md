@@ -13,9 +13,10 @@ description: >-
 
 ## 進め方
 
-1. **現状ファイルと持ち込み資料の確認**
+1. **現状ファイル・持ち込み資料・トークンリセット日時の確認**
    - ユーザーが添付・`@` メンション・貼り付けした既存資料（構想メモ、企画案、他 AI との議論 Markdown 等）があれば **最優先で全文読み込み**、すでに合意・記述されている内容（目的・対象ユーザー・やりたいこと・技術スタック・制約など）を抽出する。
    - [AGENTS.md](../../../AGENTS.md)、[docs/WORKING_AGREEMENT.md](../../../docs/WORKING_AGREEMENT.md)、[docs/INCEPTION_DECK.md](../../../docs/INCEPTION_DECK.md)、[docs/SPRINT_BACKLOG.md](../../../docs/SPRINT_BACKLOG.md) を読み、未記入の `<!-- TODO -->` 箇所を確認する。
+   - `agy usage`（または `python3 scripts/token_burndown.py --manual`）を実行し、利用者固有の次回リセット日時（`gemini_weekly_reset`）・残り日数・週間残枠（%）を取得する。
    - `git remote -v` や `package.json` / `pyproject.toml` 等が既にあれば、リポジトリ名・テストコマンド候補を事前に拾っておく。
 
 2. **差分インタビュー（重複質問の禁止）**
@@ -36,7 +37,10 @@ description: >-
      - `AGENTS.md`: プロジェクト名・固有の安全ガードレール
      - `docs/WORKING_AGREEMENT.md`: GitHub リポジトリ名（`owner/repo`）・DoD 検証コマンド・固有ガードレール・（必要なら）定例レビュータイミング
      - `docs/INCEPTION_DECK.md`: 作成日・Why・エレベーターピッチ・Product Box・NOT List・トレードオフ・Product Goal・リスク
-     - `docs/SPRINT_BACKLOG.md`: 最初のスプリント（`Sprint 1`）の期間（`agy usage` の次回リセット日時まで）・最初の Sprint Goal・初期タスク・最新 `agy usage` 実測値（全体 100 行以内を維持）
+     - `docs/SPRINT_BACKLOG.md`: 最初のスプリント（`Sprint 1`）の期間・最初の Sprint Goal・初期タスク・最新 `agy usage` 実測値（全体 100 行以内を維持）。期間は以下の基準で提案・確定する:
+       - 次回リセットまで **残り 2 日以上**: 次回 `gemini_weekly_reset` を終了日とする **短縮版 `Sprint 1`**（残枠に見合う軽めの目標を設定し、`Sprint 2` から 7 日フルサイクルに合流）
+       - 次回リセットまで **残り 24 時間未満**: セットアップのみ完了させ、次々回のリセット日（+7 日後）を終了日に設定
+       - ユーザーが希望する固定曜日がある場合はその曜日を優先（バーンダウンは個人の週間リセット周期のまま参照）
 
 4. **動作確認と完了報告**
    - `python3 -m unittest discover -s tests -v` と `python3 scripts/token_burndown.py --manual` を実行し、`.agy-scrum/burndown.html` が生成されること、`git status` に `.agy-scrum/` が含まれないことを確認する。
