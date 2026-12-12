@@ -31,6 +31,20 @@ flowchart LR
 
 ---
 
+## 対応プラン（Google AI Pro / Ultra 推奨）
+
+本テンプレートは **Google AI Pro 以上** での運用を前提に設計していますが、バーンダウン計測（`.agy-scrum/burndown.html`）や `scrum-init` は Free / Plus の出力にも自動対応しています。
+
+| プラン | 想定用途・位置づけ | 特徴・運用のポイント |
+| :--- | :--- | :--- |
+| **Google AI Pro / Ultra（推奨）** | **本格的な週次スクラムの継続運用** | 上位モデル（Neon / Carbon / Claude 5.5）・Orchestrator・5h 回復枠・Claude バッファを活かし、設計と実装を分離して安定稼働できます。 |
+| **Google AI Plus** | **軽量〜中規模プロジェクトの継続運用** | 週間枠の目安は Free の約 2 倍・Pro の約半分。`Gemini 4 Hydrogen` の思考レベル調整（`Low / Medium` 基調）と小タスク直接編集を併用することである程度実用できます。 |
+| **Free（Starter Quota）** | **テンプレートの動作確認・お試し用途** | Hooks・Skills・サブエージェント・バーンダウン基盤自体はすべて動作します。ただし **週間枠の消費速度が非常に速く**（初期セットアップ＋極小タスク数本で数十%消費）、継続的な実用運用は難しいため、本格運用には Plus 以上（推奨は Pro 以上）への切り替えをおすすめします。 |
+
+> **補足**: 本ドキュメント内の「親エージェント（Orchestrator）」は **役割名（設計・進行・レビュー担当）** を指しており、Antigravity の Pro 以上限定モデル機能 `Orchestrator` を必須とするものではありません。また、5h 枠や Claude/GPT 枠が存在しない Free / Plus 環境では、`.agy-scrum/burndown.html` の該当 KPI カードは自動的に非表示になります。
+
+---
+
 ## 5 分クイックスタート
 
 1. GitHub で **「Use this template」** から新規リポジトリを作成し、ローカルへクローンします。

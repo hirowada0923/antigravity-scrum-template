@@ -36,8 +36,8 @@
 - **週間リセット**: `agy usage` の `gemini_weekly_reset` に自動追従
 - **ローカルリアルタイム可視化**: `.agy-scrum/burndown.html`（最新）および `.agy-scrum/burndown/<cycle_id>.html`（スプリント別アーカイブ）に自動出力
 - **実測スナップショット（未計測）**:
-  - **Gemini Models**: Weekly Limit Remaining `--%` / 5h `--%`
-  - **Claude and GPT models**: Weekly `--%` / 5h `--%`（バッファ温存）
+  - **Gemini Models**: Weekly Limit Remaining `--%`（Pro/Ultra のみ `5h --%`）
+  - **Claude and GPT models**（Pro/Ultra のみ・Free/Plus は削除）: Weekly `--%` / 5h `--%`（バッファ温存）
 - **親セッション `/compact` 回数**: `0回`
 - **TP（トークンポイント）仮基準**:
   - **`S = 1 TP`**（週間枠消費目安 `3〜5%`）

@@ -22,8 +22,9 @@
 親エージェントのコンテキストを小さく保ち、判断品質と実装速度を両立するため、役割を明確に分離します。
 
 - **親エージェント（Orchestrator）**
-  - スプリントレビュー、レトロスペクティブ、Product / Sprint Backlog の優先順位付け、設計判断、Issue と DoD の合意、上がってきた PR の差分・検証結果・リスクレビュー、ユーザー報告に専念する。
-  - **原則として、軽微な修正を含めすべてのファイル変更・コード調査・テスト修正は子エージェント（または分離実行）へ委譲し、親のコンテキストにコード全文やデバッグ詳細を入れない。**
+  - スプリントレビュー、レトロスペクティブ、Product / Sprint Backlog の優先順位付け、設計判断、Issue と DoD の合意、上がってきた PR の差分・検証結果・リスクレビュー、ユーザー報告に専念する（ここでの「Orchestrator」は役割名であり、Antigravity の Pro 限定モデル機能とは区別する）。
+  - **原則として（Pro 以上で運用する場合）、軽微な修正を含めすべてのファイル変更・コード調査・テスト修正は子エージェント（または分離実行）へ委譲し、親のコンテキストにコード全文やデバッグ詳細を入れない。**
+  - **Free / Plus プランで使う場合の例外**: 週間枠が限られるため、小規模な変更・調査は子エージェント起動（2 セッション分の文脈読み込み）を省いて単一セッションで直接編集・確認してよい（Free はお試し用途向け、Plus は軽め運用向け）。
 - **子エージェント（Worker）**
   - 1 Issue（または明確に分離されたサブタスク）を担当し、feature ブランチ作成 → 実装・ファイル編集 → テスト修正・ドライラン → PR 作成までを自律完走する。
   - 子エージェント内部の試行錯誤・テスト修正ループは途中で止めずに完了させ、PR URL・変更要約・正確な検証結果を親へ返す。
@@ -72,13 +73,15 @@
 | **Issue 実装サブエージェント** | **実装標準ティア**（例: Hydrogen 相当） | 複数ファイル編集・テスト・PR 作成の自律成功率を高め、手戻りを抑える。 |
 | **定時処理・軽量調査・定型要約** | **軽量定型ティア**（例: Flash 相当） | 長文要約や軽微な調査・定型作業のトークン効率を最適化する。 |
 
+> **Free / Plus プランでの読み替え**: 上位モデルや他プロバイダ枠は選択できないため、`Gemini 4 Hydrogen` の思考レベルでコストを調整する（普段の作業は `Low / Medium` 基調、設計判断・難問デバッグのみ `High / XHigh` を使用）。
+
 ---
 
 ## 7. 週間トークン枠バーンダウン＆ベロシティ管理
 
 - **計測指標**: 節目のタイミングで `agy usage` の Gemini Weekly / 5h 残量（%）および `Claude and GPT models` 残量（%）を確認し、[SPRINT_BACKLOG.md](./SPRINT_BACKLOG.md) に記録する。
 - **ローカル自動計測・可視化**:
-  - `.agents/hooks.json` により `SessionStart` / `Stop` で [scripts/token_burndown.py](../scripts/token_burndown.py) を実行し、`.agy-scrum/token_burndown.jsonl` へ追記して `.agy-scrum/burndown.html`（最新・ローカル専用・Git 管理外）および `.agy-scrum/burndown/<cycle_id>.html`（スプリント別アーカイブ・前週/次週・年月ドロップダウン切替付き）を自動保存する。
+  - `.agents/hooks.json` により `SessionStart` / `Stop` で [scripts/token_burndown.py](../scripts/token_burndown.py) を実行し、`.agy-scrum/token_burndown.jsonl` へ追記して `.agy-scrum/burndown.html`（最新・ローカル専用・Git 管理外）および `.agy-scrum/burndown/<cycle_id>.html`（スプリント別アーカイブ・前週/次週・年月ドロップダウン切替付き）を自動保存する。5h 枠や Claude/GPT 枠が存在しない Free / Plus 環境では、該当カード・通知項目は自動的に非表示となり `Gemini Weekly` のみを追跡する。
   - 自動化ジョブ・定時スクリプト等を実行する際は `--event automation`（または任意のイベント名）を付けて記録することで、リポ内開発（`in_repo`）・自動化処理（`automation`）・他作業等（`external`）の消費内訳を切り分けられる。
   - いずれのフック・スクリプトも **Fail-Open** とし、`agy usage` 未取得やエラー時でもセッションや本体処理を停止しない。
 - **3 バケット配分目安**（プロジェクト特性に合わせて調整）:

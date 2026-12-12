@@ -167,6 +167,18 @@ class ParseAgyUsageTests(unittest.TestCase):
         )
         self.assertIsNone(tb.parse_agy_usage(missing_gw_reset))
 
+    def test_parse_weekly_only_free_plan_keeps_5h_and_claude_none(self) -> None:
+        tsv_weekly_only = "Gemini Models\tWeekly Limit Remaining\t78%\t2026-12-19T02:18:33Z\n"
+        parsed = tb.parse_agy_usage(tsv_weekly_only)
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertEqual(parsed["gemini_weekly_pct"], 78)
+        self.assertEqual(parsed["gemini_weekly_reset"], "2026-12-19 11:18 JST")
+        self.assertIsNone(parsed["gemini_5h_pct"])
+        self.assertIsNone(parsed["gemini_5h_reset"])
+        self.assertIsNone(parsed["claude_weekly_pct"])
+        self.assertIsNone(parsed["claude_5h_pct"])
+
 
 class ComputeCycleMetricsTests(unittest.TestCase):
     def test_on_track_and_surplus_and_warning(self) -> None:
@@ -545,6 +557,31 @@ class HookAndCliTests(unittest.TestCase):
             self.assertTrue(html_path.exists())
             self.assertIn("CLI Test App Token Burndown", html_path.read_text(encoding="utf-8"))
 
+    def test_session_start_weekly_only_omits_5h_and_claude(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "free-app"
+            root.mkdir()
+            jsonl_path = root / "token_burndown.jsonl"
+            html_path = root / "burndown.html"
+            with mock.patch.object(tb, "get_git_branch", return_value="main"):
+                out = tb.handle_session_start(
+                    jsonl_path=jsonl_path,
+                    html_path=html_path,
+                    repo_dir=root,
+                    stdin_text='{"conversationId": "c-free"}',
+                    usage_fetcher=lambda: "Gemini Models\tWeekly Limit Remaining\t78%\t2026-12-19T02:18:33Z\n",
+                    now_jst=datetime(2026, 12, 12, 12, 0, tzinfo=JST),
+                )
+            sys_msg = out["injectSteps"][0]["systemMessage"]["systemMessage"]
+            user_md = out["injectSteps"][0]["systemMessage"]["metadata"]["user_markdown"]
+            self.assertIn("Gemini Weekly", sys_msg)
+            self.assertIn("Branch: main", sys_msg)
+            self.assertNotIn("5h", sys_msg)
+            self.assertNotIn("Claude/GPT", sys_msg)
+            self.assertIn("Gemini Weekly", user_md)
+            self.assertNotIn("5h", user_md)
+            self.assertNotIn("Claude/GPT", user_md)
+
 
 class RenderHtmlTests(unittest.TestCase):
     def test_safe_cycle_id_validation(self) -> None:
@@ -693,7 +730,7 @@ class RenderHtmlTests(unittest.TestCase):
             self.assertIn('<a href="../multi.html" class="cycle-btn">次週 →</a>', c13)
             self.assertIn('<a href="../multi.html" class="cycle-btn cycle-btn-latest">最新へ</a>', c13)
             self.assertIn("自動化(automation): 8%", c13)
-            self.assertIn("消費先行・Flashシフト推奨", c13)
+            self.assertIn("消費先行・軽量設定推奨", c13)
             self.assertNotIn("feat/cycle-20", c13)
             self.assertNotIn("https://", c13)
 
@@ -719,6 +756,52 @@ class RenderHtmlTests(unittest.TestCase):
             self.assertFalse((root / "evil.html").exists())
             self.assertFalse((safe_sub / "evil.html").exists())
             self.assertFalse((safe_sub / "safe").exists())
+
+    def test_render_weekly_only_hides_5h_and_claude_cards(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            html_free = root / "free.html"
+            ev_free = {
+                "timestamp": "2026-12-12T11:27:11+09:00",
+                "event_type": "manual",
+                "scope": "manual",
+                "git_branch": "main",
+                "gemini_weekly_pct": 78,
+                "gemini_weekly_reset": "2026-12-19 11:18 JST",
+                "gemini_5h_pct": None,
+                "gemini_5h_reset": None,
+                "claude_weekly_pct": None,
+                "claude_5h_pct": None,
+                "ideal_remaining_pct": 99.9,
+                "pace_diff_pt": -21.9,
+                "remaining_days": 7.0,
+                "pace_status": "warning",
+                "delta_weekly": 0,
+                "delta_5h": 0,
+                "cycle_id": "2026-12-19",
+            }
+            tb.render_burndown_html([ev_free], html_free, project_name="Free App")
+            free_content = html_free.read_text(encoding="utf-8")
+            self.assertIn("Gemini Weekly Remaining", free_content)
+            self.assertIn("今週期の内訳", free_content)
+            self.assertNotIn("Gemini 5h Limit", free_content)
+            self.assertNotIn("Claude &amp; GPT Buffer", free_content)
+            self.assertNotIn('<th class="num">5h</th>', free_content)
+            self.assertNotIn("None%", free_content)
+
+            html_pro = root / "pro.html"
+            ev_pro = dict(
+                ev_free,
+                gemini_5h_pct=92,
+                gemini_5h_reset="2026-12-12 16:00 JST",
+                claude_weekly_pct=100,
+                claude_5h_pct=100,
+            )
+            tb.render_burndown_html([ev_pro], html_pro, project_name="Pro App")
+            pro_content = html_pro.read_text(encoding="utf-8")
+            self.assertIn("Gemini 5h Limit", pro_content)
+            self.assertIn("Claude &amp; GPT Buffer", pro_content)
+            self.assertIn('<th class="num">5h</th>', pro_content)
 
 
 if __name__ == "__main__":

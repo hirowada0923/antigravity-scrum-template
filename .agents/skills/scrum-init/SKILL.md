@@ -16,7 +16,7 @@ description: >-
 1. **現状ファイル・持ち込み資料・トークンリセット日時の確認**
    - ユーザーが添付・`@` メンション・貼り付けした既存資料（構想メモ、企画案、他 AI との議論 Markdown 等）があれば **最優先で全文読み込み**、すでに合意・記述されている内容（目的・対象ユーザー・やりたいこと・技術スタック・制約など）を抽出する。
    - [AGENTS.md](../../../AGENTS.md)、[docs/WORKING_AGREEMENT.md](../../../docs/WORKING_AGREEMENT.md)、[docs/INCEPTION_DECK.md](../../../docs/INCEPTION_DECK.md)、[docs/SPRINT_BACKLOG.md](../../../docs/SPRINT_BACKLOG.md) を読み、未記入の `<!-- TODO -->` 箇所を確認する。
-   - `agy usage`（または `python3 scripts/token_burndown.py --manual`）を実行し、利用者固有の次回リセット日時（`gemini_weekly_reset`）・残り日数・週間残枠（%）を取得する。
+   - `agy usage`（または `python3 scripts/token_burndown.py --manual`）および可能なら `agy models` を実行し、利用者固有の次回リセット日時（`gemini_weekly_reset`）・残り日数・週間残枠（%）とプラン種別（`Five Hour` / `Claude and GPT models` の有無・利用可能モデル）を判定する。
    - `git remote -v` や `package.json` / `pyproject.toml` 等が既にあれば、リポジトリ名・テストコマンド候補を事前に拾っておく。
 
 2. **差分インタビュー（重複質問の禁止）**
@@ -35,9 +35,10 @@ description: >-
 3. **ドキュメントと最初のスプリントの生成・更新**
    - 回答内容をもとに以下を更新し、`<!-- TODO -->` プレースホルダをすべて解消する：
      - `AGENTS.md`: プロジェクト名・固有の安全ガードレール
-     - `docs/WORKING_AGREEMENT.md`: GitHub リポジトリ名（`owner/repo`）・DoD 検証コマンド・固有ガードレール・（必要なら）定例レビュータイミング
+     - `docs/WORKING_AGREEMENT.md`: GitHub リポジトリ名（`owner/repo`）・DoD 検証コマンド・固有ガードレール・（必要なら）定例レビュータイミング。判定したプランに合わせて運用方針も調整する:
+       - **Free / Plus（Weekly のみ・`Gemini 4 Hydrogen` 中心）の場合**: モデル方針を「`Gemini 4 Hydrogen` の思考レベル調整（`Low / Medium` 基調、重要設計や難問のみ `High / XHigh`）」へ調整し、週間枠節約のため小タスクは子エージェントを立ち上げず単一セッションで直接実装してよい旨を追記する（Free は動作確認・お試し向け、Plus は軽〜中規模向けであることも添える）。
      - `docs/INCEPTION_DECK.md`: 作成日・Why・エレベーターピッチ・Product Box・NOT List・トレードオフ・Product Goal・リスク
-     - `docs/SPRINT_BACKLOG.md`: 最初のスプリント（`Sprint 1`）の期間・最初の Sprint Goal・初期タスク・最新 `agy usage` 実測値（全体 100 行以内を維持）。期間は以下の基準で提案・確定する:
+     - `docs/SPRINT_BACKLOG.md`: 最初のスプリント（`Sprint 1`）の期間・最初の Sprint Goal・初期タスク・最新 `agy usage` 実測値（全体 100 行以内を維持。Free / Plus の場合は `5h` / `Claude and GPT models` 行を削除し `Gemini Models` のみにする）。期間は以下の基準で提案・確定する:
        - 次回リセットまで **残り 2 日以上**: 次回 `gemini_weekly_reset` を終了日とする **短縮版 `Sprint 1`**（残枠に見合う軽めの目標を設定し、`Sprint 2` から 7 日フルサイクルに合流）
        - 次回リセットまで **残り 24 時間未満**: セットアップのみ完了させ、次々回のリセット日（+7 日後）を終了日に設定
        - ユーザーが希望する固定曜日がある場合はその曜日を優先（バーンダウンは個人の週間リセット周期のまま参照）

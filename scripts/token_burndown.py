@@ -38,7 +38,7 @@ QUOTA_LINE_RE = re.compile(
 PACE_LABELS_JA = {
     "surplus": "余裕",
     "on_track": "順調",
-    "warning": "消費先行・Flashシフト推奨",
+    "warning": "消費先行・軽量設定推奨",
 }
 
 PACE_SHORT_JA = {
@@ -178,11 +178,6 @@ def parse_agy_usage(raw_text: str) -> Optional[dict[str, Any]]:
 
     if result["gemini_weekly_pct"] is None or not result["gemini_weekly_reset"]:
         return None
-
-    if result["gemini_5h_pct"] is None:
-        result["gemini_5h_pct"] = 100
-    if result["gemini_5h_reset"] is None:
-        result["gemini_5h_reset"] = result["gemini_weekly_reset"]
 
     return result
 
@@ -745,6 +740,14 @@ def _render_dashboard_document(
     latest = current_events[-1] if current_events else None
     svg_chart = _build_burndown_svg(current_events, prev_events)
 
+    has_5h = any(ev.get("gemini_5h_pct") is not None for ev in current_events)
+    has_claude = any(
+        ev.get("claude_weekly_pct") is not None or ev.get("claude_5h_pct") is not None
+        for ev in current_events
+    )
+    recent_history = history_events[-30:]
+    show_history_5h = any(ev.get("gemini_5h_pct") is not None for ev in recent_history)
+
     if latest:
         pace_status = str(latest.get("pace_status", "on_track"))
         status_label = PACE_LABELS_JA.get(pace_status, pace_status)
@@ -760,7 +763,7 @@ def _render_dashboard_document(
         diff = latest.get("pace_diff_pt")
         rem_days = latest.get("remaining_days")
         g5 = latest.get("gemini_5h_pct")
-        g5_reset = html.escape(str(latest.get("gemini_5h_reset", "--")))
+        g5_reset = html.escape(str(latest.get("gemini_5h_reset") or "--"))
         cw = latest.get("claude_weekly_pct")
         c5 = latest.get("claude_5h_pct")
 
@@ -830,27 +833,72 @@ def _render_dashboard_document(
         summary_rows.append('<tr><td colspan="4" class="empty">今週期の計測データはまだありません。</td></tr>')
 
     history_rows: list[str] = []
-    for ev in reversed(history_events[-30:]):
+    for ev in reversed(recent_history):
         sc = str(ev.get("scope", "manual"))
         color = _scope_color(sc)
         diff_v = ev.get("pace_diff_pt")
         diff_s = f"{float(diff_v):+0.1f}pt" if diff_v is not None else "--"
         dw_v = int(ev.get("delta_weekly", 0) or 0)
+        gw_v = ev.get("gemini_weekly_pct")
+        gw_cell = f"{gw_v}%" if gw_v is not None else "--"
+        h5_cell = ""
+        if show_history_5h:
+            h5_v = ev.get("gemini_5h_pct")
+            h5_str = f"{h5_v}%" if h5_v is not None else "--"
+            h5_cell = f'<td class="num">{h5_str}</td>'
         history_rows.append(
             "<tr>"
             f"<td>{html.escape(str(ev.get('timestamp', '')))}</td>"
             f"<td>{html.escape(str(ev.get('event_type', '')))}</td>"
             f'<td><span class="dot" style="background:{color}"></span>{html.escape(sc)}</td>'
             f"<td><code>{html.escape(str(ev.get('git_branch', 'unknown')))}</code></td>"
-            f'<td class="num">{ev.get("gemini_weekly_pct", "--")}%</td>'
+            f'<td class="num">{gw_cell}</td>'
             f'<td class="num">{dw_v:+d}%</td>'
-            f'<td class="num">{ev.get("gemini_5h_pct", "--")}%</td>'
+            f"{h5_cell}"
             f'<td class="num">{diff_s}</td>'
             f"<td>{html.escape(str(ev.get('model_name', '') or '--'))}</td>"
             "</tr>"
         )
     if not history_rows:
-        history_rows.append('<tr><td colspan="9" class="empty">履歴はまだありません。</td></tr>')
+        colspan = 9 if show_history_5h else 8
+        history_rows.append(f'<tr><td colspan="{colspan}" class="empty">履歴はまだありません。</td></tr>')
+
+    kpi_cards = [
+        (
+            '    <div class="card">\n'
+            '      <h2>Gemini Weekly Remaining</h2>\n'
+            f'      <div class="kpi-main">{gw_text}</div>\n'
+            f'      <div class="kpi-sub">理想残量: {ideal_text} / 差分: <strong>{diff_text}</strong></div>\n'
+            '    </div>'
+        )
+    ]
+    if has_5h:
+        kpi_cards.append(
+            '    <div class="card">\n'
+            '      <h2>Gemini 5h Limit</h2>\n'
+            f'      <div class="kpi-main">{g5_text}</div>\n'
+            f'      <div class="kpi-sub">リセット: {g5_reset}</div>\n'
+            '    </div>'
+        )
+    if has_claude:
+        kpi_cards.append(
+            '    <div class="card">\n'
+            '      <h2>Claude &amp; GPT Buffer</h2>\n'
+            f'      <div class="kpi-main">{cw_text}</div>\n'
+            f'      <div class="kpi-sub">5h Limit Remaining: {c5_text}</div>\n'
+            '    </div>'
+        )
+    kpi_cards.append(
+        '    <div class="card">\n'
+        '      <h2>今週期の内訳</h2>\n'
+        f'      <div class="kpi-main">消費 {total_consumed}%</div>\n'
+        '      <div class="kpi-sub">\n'
+        f'        {html.escape(scope_breakdown_text)}\n'
+        '      </div>\n'
+        '    </div>'
+    )
+    kpi_cards_html = "\n".join(kpi_cards)
+    history_5h_th = '<th class="num">5h</th>' if show_history_5h else ""
 
     cycle_meta = (
         f"<span>サイクル: <strong>{html.escape(cycle_label)}</strong></span>"
@@ -967,28 +1015,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
   </header>{nav_block}
 
   <section class="kpi-grid">
-    <div class="card">
-      <h2>Gemini Weekly Remaining</h2>
-      <div class="kpi-main">{gw_text}</div>
-      <div class="kpi-sub">理想残量: {ideal_text} / 差分: <strong>{diff_text}</strong></div>
-    </div>
-    <div class="card">
-      <h2>Gemini 5h Limit</h2>
-      <div class="kpi-main">{g5_text}</div>
-      <div class="kpi-sub">リセット: {g5_reset}</div>
-    </div>
-    <div class="card">
-      <h2>Claude &amp; GPT Buffer</h2>
-      <div class="kpi-main">{cw_text}</div>
-      <div class="kpi-sub">5h Limit Remaining: {c5_text}</div>
-    </div>
-    <div class="card">
-      <h2>今週期の内訳</h2>
-      <div class="kpi-main">消費 {total_consumed}%</div>
-      <div class="kpi-sub">
-        {html.escape(scope_breakdown_text)}
-      </div>
-    </div>
+{kpi_cards_html}
   </section>
 
   <section class="card">
@@ -1017,7 +1044,7 @@ code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 
         <thead>
           <tr>
             <th>timestamp</th><th>event_type</th><th>scope</th><th>git_branch</th>
-            <th class="num">Weekly</th><th class="num">delta</th><th class="num">5h</th>
+            <th class="num">Weekly</th><th class="num">delta</th>{history_5h_th}
             <th class="num">pace_diff</th><th>model</th>
           </tr>
         </thead>
@@ -1234,17 +1261,25 @@ def handle_session_start(
             ideal = rec["ideal_remaining_pct"]
             diff = float(rec["pace_diff_pt"])
             reset = rec["gemini_weekly_reset"]
-            h5 = rec["gemini_5h_pct"]
+            h5 = rec.get("gemini_5h_pct")
             cw_val = rec.get("claude_weekly_pct")
-            cw = f"{cw_val}%" if cw_val is not None else "N/A"
-            model_parts.append(
+            model_line = (
                 f"[Token Burndown] Gemini Weekly: {w}%（理想 {ideal}% / {diff:+0.1f}pt "
-                f"{status_ja}・リセット {reset}）| 5h: {h5}% | Claude/GPT: {cw} | Branch: {branch}"
+                f"{status_ja}・リセット {reset}）"
             )
-            md_lines.append(
+            md_line = (
                 f"- **トークン残枠**: Gemini Weekly **{w}%**（理想 {ideal}% / {diff:+0.1f}pt "
-                f"{status_ja}・リセット {reset}）｜5h **{h5}%**｜Claude/GPT **{cw}**"
+                f"{status_ja}・リセット {reset}）"
             )
+            if h5 is not None:
+                model_line += f" | 5h: {h5}%"
+                md_line += f"｜5h **{h5}%**"
+            if cw_val is not None:
+                model_line += f" | Claude/GPT: {cw_val}%"
+                md_line += f"｜Claude/GPT **{cw_val}%**"
+            model_line += f" | Branch: {branch}"
+            model_parts.append(model_line)
+            md_lines.append(md_line)
 
         sprint_title = backlog.get("sprint_title")
         sprint_goal = backlog.get("sprint_goal")

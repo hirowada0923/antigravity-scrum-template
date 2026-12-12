@@ -7,6 +7,9 @@
 ## 前提環境
 
 - **Antigravity**（デスクトップ / IDE / CLI `agy`）
+  - **推奨プラン: Google AI Pro / Ultra**（上位モデル・Orchestrator・5h 回復枠・Claude/GPT バッファを活かした本格運用向け）
+  - **Google AI Plus での利用**: 週間クォータの目安は Free の約 2 倍・Pro の約半分です。`Gemini 4 Hydrogen` の思考レベル（`Low / Medium` 基調）や小タスクの直接編集を組み合わせれば、軽めの開発である程度実用できます。
+  - **Free（Starter Quota）での利用**: **テンプレートの動きを確認するお試し用途向け** です。Hooks・Skills・サブエージェント・バーンダウン計測自体はすべて動作しますが、週間枠の消費速度が非常に速いため継続的な実用運用は難しく、本格的に回す場合は Plus 以上（推奨は Pro 以上）をご検討ください。
 - **Python 3.9 以上**（`scripts/token_burndown.py` は Python 標準ライブラリのみで動作し、外部パッケージ不要）
 - **Git / GitHub CLI (`gh`)**（Issue 起票・PR 作成・マージフローをエージェントと回すため）
 
