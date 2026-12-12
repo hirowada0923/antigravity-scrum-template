@@ -114,6 +114,13 @@ python3 scripts/token_burndown.py --manual
 python3 scripts/token_burndown.py --event automation >/dev/null 2>&1 || true
 ```
 
+### 承認ポップアップを減らすおすすめ設定（Command Allowlist）
+Antigravity の Settings（Command Allowlist）へよく使う安全コマンドを登録し、エージェント側でも `git` / `gh` / `agy` を `&&` で連結せず単体実行することで、着手時・完了時の承認回数を大幅に減らせます。
+
+- **自動許可して安全な参照系（推奨）**: `agy usage`, `gh issue list`, `gh issue view`, `gh pr list`, `gh pr view`, `gh pr diff`, `git status`, `git diff`, `git log`, `git branch`
+- **日常のブランチ開発系（任意・効果大）**: `git checkout`, `git add`, `git commit`, `git push`, `git pull`, `gh pr create`
+- **手動承認を残すべきコマンド**: **`gh pr merge`**（`main` マージ承認ガードレール維持のため）、`gh repo edit` / `gh issue close` 等
+
 ### トラブルシューティング
 - **`agy usage could not be fetched or parsed.` が出る**:
   - `agy` CLI にサインインしているか（`agy usage` を単体で実行して確認）、`PATH` に `agy` が含まれているか確認してください。未取得でもフックや本体作業を止めない **Fail-Open** 設計になっています。
